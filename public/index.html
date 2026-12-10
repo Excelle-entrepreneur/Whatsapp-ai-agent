@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent WhatsApp IA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <strong>Agent WhatsApp</strong>
+        <small>Propulsé par Groq</small>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Navigation principale">
+      <a href="#dashboard" data-view="dashboard">Tableau de bord</a>
+      <a href="#behavior" data-view="behavior">Comportement de l'agent</a>
+      <a href="#knowledge" data-view="knowledge">Base de connaissances</a>
+      <a href="#conversations" data-view="conversations">Conversations et test</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <span class="foot-label">WhatsApp</span>
+      <span class="badge" id="navStatus">Déconnecté</span>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- Tableau de bord -->
+    <section class="view" id="view-dashboard">
+      <header class="page-head">
+        <h1>Tableau de bord</h1>
+        <p>Liez votre compte WhatsApp et suivez l'activité de l'agent.</p>
+      </header>
+
+      <div class="grid two">
+        <article class="card">
+          <div class="card-head">
+            <h2>Compte WhatsApp</h2>
+            <span class="badge" id="waBadge">Déconnecté</span>
+          </div>
+          <div id="waBody" class="wa-body"></div>
+          <div class="card-foot">
+            <button class="btn danger" id="logoutBtn" type="button">Réinitialiser la session</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>Réponses automatiques</h2>
+          </div>
+          <label class="switch-row">
+            <span>
+              <strong>Agent actif</strong>
+              <small id="agentLine">Chargement…</small>
+            </span>
+            <span class="switch"><input type="checkbox" id="quickActive"><span></span></span>
+          </label>
+          <dl class="stats">
+            <div><dt>Offres actives</dt><dd id="statItems">0</dd></div>
+            <div><dt>Conversations</dt><dd id="statConvs">0</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <!-- Comportement -->
+    <section class="view" id="view-behavior" hidden>
+      <header class="page-head">
+        <h1>Comportement de l'agent</h1>
+        <p>Choisissez le modèle, le ton et les règles que l'agent doit respecter.</p>
+      </header>
+
+      <form id="settingsForm" class="stack" autocomplete="off">
+        <article class="card">
+          <div class="card-head"><h2>Réponse automatique</h2></div>
+          <label class="switch-row">
+            <span>
+              <strong>Activer les réponses automatiques</strong>
+              <small>Désactivé, l'agent enregistre les messages mais ne répond pas.</small>
+            </span>
+            <span class="switch"><input type="checkbox" name="isActive"><span></span></span>
+          </label>
+        </article>
+
+        <article class="card">
+          <div class="card-head"><h2>Modèle Groq</h2></div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Modèle</span>
+              <input name="model" list="modelList" required>
+              <datalist id="modelList">
+                <option value="qwen/qwen3-32b"></option>
+                <option value="llama-3.3-70b-versatile"></option>
+                <option value="llama-3.1-8b-instant"></option>
+              </datalist>
+              <small>Choisissez dans la liste ou saisissez un autre identifiant Groq.</small>
+            </label>
+            <label class="field">
+              <span>Longueur maximale de réponse (tokens)</span>
+              <input name="maxTokens" type="number" min="16" max="8192" step="1" required>
+              <small>Avec qwen3, prévoyez 1024 ou plus : le raisonnement consomme des tokens.</small>
+            </label>
+            <label class="field wide">
+              <span>Créativité (température) : <output id="tempOut">0.5</output></span>
+              <input name="temperature" type="range" min="0" max="2" step="0.05">
+              <small>Bas : réponses stables et factuelles. Haut : réponses plus variées.</small>
+            </label>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head"><h2>Identité et règles</h2></div>
+          <div class="form-grid">
+            <label class="field">
+              <span>Nom de l'agent</span>
+              <input name="agentName" required maxlength="80">
+            </label>
+            <label class="field">
+              <span>Langue principale</span>
+              <input name="language" maxlength="60" placeholder="français">
+            </label>
+            <label class="field wide">
+              <span>Ton</span>
+              <input name="tone" list="toneList" maxlength="120">
+              <datalist id="toneList">
+                <option value="professionnel"></option>
+                <option value="chaleureux"></option>
+                <option value="direct"></option>
+                <option value="commercial"></option>
+                <option value="décontracté"></option>
+              </datalist>
+            </label>
+            <label class="field wide">
+              <span>Consignes strictes</span>
+              <textarea name="systemInstructions" rows="5" maxlength="4000" placeholder="Ex. Ne jamais inventer de prix. Rediriger vers un conseiller si la demande est hors cadre."></textarea>
+            </label>
+            <label class="field wide">
+              <span>Message d'accueil</span>
+              <textarea name="welcomeMessage" rows="2" maxlength="1000"></textarea>
+              <small>Utilisé comme base pour le premier échange avec un nouveau contact.</small>
+            </label>
+            <label class="field wide">
+              <span>Message de repli</span>
+              <textarea name="fallbackMessage" rows="2" maxlength="1000"></textarea>
+              <small>Envoyé si Groq est indisponible, et suggéré pour les demandes hors cadre.</small>
+            </label>
+          </div>
+        </article>
+
+        <div class="actions">
+          <button class="btn primary" type="submit">Enregistrer le comportement</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Base de connaissances -->
+    <section class="view" id="view-knowledge" hidden>
+      <header class="page-head">
+        <h1>Base de connaissances</h1>
+        <p>Ce que l'agent sait de votre entreprise et de vos offres. Chaque message envoyé à Groq inclut ces informations.</p>
+      </header>
+
+      <form id="companyForm" class="card stack-sm" autocomplete="off">
+        <div class="card-head"><h2>Profil de l'entreprise</h2></div>
+        <div class="form-grid">
+          <label class="field wide">
+            <span>Nom de l'entreprise</span>
+            <input name="name" maxlength="200">
+          </label>
+          <label class="field wide">
+            <span>Description et secteur d'activité</span>
+            <textarea name="description" rows="3" maxlength="4000"></textarea>
+          </label>
+          <label class="field">
+            <span>Horaires d'ouverture</span>
+            <textarea name="hours" rows="2" maxlength="1000"></textarea>
+          </label>
+          <label class="field">
+            <span>Adresse et localisation</span>
+            <textarea name="address" rows="2" maxlength="1000"></textarea>
+          </label>
+          <label class="field wide">
+            <span>Coordonnées de contact</span>
+            <textarea name="contact" rows="2" maxlength="1000"></textarea>
+          </label>
+          <label class="field wide">
+            <span>Politique commerciale et FAQ</span>
+            <textarea name="faq" rows="5" maxlength="8000" placeholder="Modes de paiement, livraison, garanties, questions fréquentes…"></textarea>
+          </label>
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="submit">Enregistrer le profil</button>
+        </div>
+      </form>
+
+      <section class="catalog">
+        <div class="catalog-head">
+          <h2>Produits et services</h2>
+          <div class="catalog-tools">
+            <div class="seg" role="group" aria-label="Filtrer par type" id="typeFilter">
+              <button type="button" data-filter="all" class="on">Tout</button>
+              <button type="button" data-filter="product">Produits</button>
+              <button type="button" data-filter="service">Services</button>
+            </div>
+            <button class="btn primary" id="addItemBtn" type="button">Ajouter une offre</button>
+          </div>
+        </div>
+        <div id="itemList" class="items"></div>
+      </section>
+    </section>
+
+    <!-- Conversations et test -->
+    <section class="view" id="view-conversations" hidden>
+      <header class="page-head">
+        <h1>Conversations et test</h1>
+        <p>Relisez les échanges WhatsApp et testez l'agent après chaque modification.</p>
+      </header>
+
+      <div class="split">
+        <article class="card convo">
+          <div class="convo-list" id="convoList" aria-label="Contacts"></div>
+          <div class="convo-thread">
+            <div class="thread-head" id="threadHead">Sélectionnez une conversation</div>
+            <div class="thread" id="thread"></div>
+          </div>
+        </article>
+
+        <article class="card sim">
+          <div class="card-head">
+            <h2>Simulateur</h2>
+            <button class="btn ghost small" id="simReset" type="button">Nouvelle conversation</button>
+          </div>
+          <div class="thread sim-thread" id="simThread"></div>
+          <form id="simForm" class="sim-form">
+            <textarea id="simInput" rows="2" placeholder="Écrivez comme un client…" maxlength="2000" aria-label="Message de test"></textarea>
+            <button class="btn primary" type="submit" id="simSend">Envoyer</button>
+          </form>
+        </article>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<dialog id="itemDialog" class="dialog">
+  <form id="itemForm" method="dialog" autocomplete="off">
+    <header class="dialog-head">
+      <h2 id="itemDialogTitle">Ajouter une offre</h2>
+    </header>
+    <div class="form-grid">
+      <label class="field">
+        <span>Type</span>
+        <select name="type">
+          <option value="product">Produit</option>
+          <option value="service">Service</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Nom</span>
+        <input name="name" required maxlength="200">
+      </label>
+      <label class="field">
+        <span>Prix</span>
+        <input name="price" maxlength="200" placeholder="Ex. 25 000 FCFA">
+      </label>
+      <label class="field">
+        <span>Disponibilité ou délai</span>
+        <input name="availability" maxlength="300" placeholder="Ex. En stock, livraison sous 48 h">
+      </label>
+      <label class="field wide">
+        <span>Description</span>
+        <textarea name="description" rows="3" maxlength="4000"></textarea>
+      </label>
+      <label class="field wide">
+        <span>Points clés (un par ligne)</span>
+        <textarea name="highlights" rows="3" placeholder="Garantie 1 an&#10;Paiement à la livraison"></textarea>
+      </label>
+      <label class="switch-row wide">
+        <span><strong>Offre active</strong><small>Seules les offres actives sont proposées par l'agent.</small></span>
+        <span class="switch"><input type="checkbox" name="isActive" checked><span></span></span>
+      </label>
+    </div>
+    <footer class="dialog-foot">
+      <button class="btn ghost" type="button" id="itemCancel">Annuler</button>
+      <button class="btn primary" type="submit" id="itemSave">Enregistrer</button>
+    </footer>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
